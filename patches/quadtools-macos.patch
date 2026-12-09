@@ -1,0 +1,32 @@
+diff --git a/src/quadlib/quadextraction/cdfdcdf2quadmesh.cpp b/src/quadlib/quadextraction/cdfdcdf2quadmesh.cpp
+index a18fd8e..7eac292 100644
+--- a/src/quadlib/quadextraction/cdfdcdf2quadmesh.cpp
++++ b/src/quadlib/quadextraction/cdfdcdf2quadmesh.cpp
+@@ -1488,7 +1488,10 @@ void CDFDCDF2QuadMesh<Real>::cdf_build_quad_patches()
+     class EdgeCollapseInfo
+     {
+     public:
+-        EdgeCollapseInfo(PolyMesh &polymesh = PolyMesh(), PolyMesh::EdgeHandle eh = PolyMesh::EdgeHandle())
++        EdgeCollapseInfo()
++            : edge_handle(), edge_length(0), edge_type(1000), vertex_type(1000), min_face_degree(0), max_face_degree(0)
++        {}
++        EdgeCollapseInfo(PolyMesh &polymesh, PolyMesh::EdgeHandle eh = PolyMesh::EdgeHandle())
+             : edge_handle(eh), edge_length(0), edge_type(1000), vertex_type(1000), min_face_degree(0), max_face_degree(0)
+         {
+             update_info(polymesh);
+diff --git a/src/quadlib/quadextraction/qcdf2quadmesh.cpp b/src/quadlib/quadextraction/qcdf2quadmesh.cpp
+index a70a525..a7ce8b8 100644
+--- a/src/quadlib/quadextraction/qcdf2quadmesh.cpp
++++ b/src/quadlib/quadextraction/qcdf2quadmesh.cpp
+@@ -1743,7 +1743,10 @@ void QCDF2QuadMesh<Real>::cdf_build_quad_patches()
+     class EdgeCollapseInfo
+     {
+     public:
+-        EdgeCollapseInfo(PolyMesh &polymesh = PolyMesh(), PolyMesh::EdgeHandle eh = PolyMesh::EdgeHandle())
++        EdgeCollapseInfo()
++            : edge_handle(), edge_length(0), edge_type(1000), vertex_type(1000), min_face_degree(0), max_face_degree(0)
++        {}
++        EdgeCollapseInfo(PolyMesh &polymesh, PolyMesh::EdgeHandle eh = PolyMesh::EdgeHandle())
+             : edge_handle(eh), edge_length(0), edge_type(1000), vertex_type(1000), min_face_degree(0), max_face_degree(0)
+         {
+             update_info(polymesh);

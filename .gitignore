@@ -1,0 +1,11 @@
+SQuadGen/
+.venv/
+results/
+*.safetensors
+*.ply
+*.obj
+*.glb
+*.fbx
+.DS_Store
+__pycache__/
+*.pyc

@@ -1,0 +1,116 @@
+diff --git a/infer_sqdiffuse.py b/infer_sqdiffuse.py
+index bb24df9..9da1b9d 100644
+--- a/infer_sqdiffuse.py
++++ b/infer_sqdiffuse.py
+@@ -144,7 +144,7 @@ def infer_one(args, ae, model, file_fn, outdir, device):
+     assert batch_size == 1, f"batch size should be 1, but got {batch_size}"
+ 
+     time_start = time.time()
+-    with torch.cuda.amp.autocast(enabled=args.mix_precision, dtype=torch.bfloat16):
++    with torch.amp.autocast(device_type=device.type, enabled=bool(args.mix_precision and device.type == "cuda"), dtype=torch.bfloat16):
+         tmp = model.get_latent_and_condition(batch, ae, is_mode=args.is_mode, is_run_sqvae=False)
+     print(f"get_latent_and_condition time: {time.time() - time_start:.2f}")
+ 
+@@ -153,7 +153,7 @@ def infer_one(args, ae, model, file_fn, outdir, device):
+     for gen_idx in range(args.n_gen):
+         seeds = gen_idx
+         time_start = time.time()
+-        with torch.cuda.amp.autocast(enabled=args.mix_precision, dtype=torch.bfloat16):
++        with torch.amp.autocast(device_type=device.type, enabled=bool(args.mix_precision and device.type == "cuda"), dtype=torch.bfloat16):
+             if args.use_latent_smoothing == 0:
+                 lat = sample(model, condition_params, device, batch_size=batch["xyz"].shape[0], seeds=seeds, args=args)
+             else:
+@@ -374,7 +374,7 @@ def main():
+     parser.add_argument("--use_latent_smoothing", default=1, type=int)
+     args = parser.parse_args()
+ 
+-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
++    device = torch.device("cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu"))
+     args.results_dir = os.path.join(args.results_dir, args.name)
+     os.makedirs(args.results_dir, exist_ok=True)
+ 
+diff --git a/squadgen/network/transport/integrators.py b/squadgen/network/transport/integrators.py
+index 599cc40..758ba64 100644
+--- a/squadgen/network/transport/integrators.py
++++ b/squadgen/network/transport/integrators.py
+@@ -102,12 +102,14 @@ class ode:
+         t = self.t.to(device)
+         atol = [self.atol] * len(x) if isinstance(x, tuple) else [self.atol]
+         rtol = [self.rtol] * len(x) if isinstance(x, tuple) else [self.rtol]
++        opts = {"dtype": th.float32} if device.type == "mps" else None
+         samples = odeint(
+             _fn,
+             x,
+             t,
+             method=self.sampler_type,
+             atol=atol,
+-            rtol=rtol
++            rtol=rtol,
++            options=opts,
+         )
+         return samples
+\ No newline at end of file
+diff --git a/squadgen/network/utils.py b/squadgen/network/utils.py
+index 346f4cc..9a30596 100644
+--- a/squadgen/network/utils.py
++++ b/squadgen/network/utils.py
+@@ -4,15 +4,23 @@ import sys
+ 
+ import torch.nn as nn
+ import torch.nn.functional as F
+-from ocnn.octree import Octree
++try:
++    from ocnn.octree import Octree
++except ImportError:
++    Octree = None
+ import os
+ import torch
+ import numpy as np
+ import trimesh
+ import matplotlib.pyplot as plt  
+ 
+-from squadgen.util.render_nvdiffrast import get_rendering_images
+-from squadgen.util.tet_render import NeuralRender, PerspectiveCamera
++try:
++    from squadgen.util.render_nvdiffrast import get_rendering_images
++    from squadgen.util.tet_render import NeuralRender, PerspectiveCamera
++except ImportError:
++    get_rendering_images = None
++    NeuralRender = None
++    PerspectiveCamera = None
+ 
+ KEY_DIM_DICT = {
+     "sdf": 1,
+@@ -629,6 +637,7 @@ def rotate_points_pca_mat(xyz_ori):
+     return reference_directions.T
+ 
+ def convert_gcolor_to_gcolormap(color, cmap_name="turbo"):
++    color = color.detach().cpu()
+     assert len(color.shape) == 2
+     if cmap_name == "" or cmap_name is None:
+         color = color.repeat(1, 3)
+diff --git a/squadgen/util/util.py b/squadgen/util/util.py
+index b161719..5dd4572 100644
+--- a/squadgen/util/util.py
++++ b/squadgen/util/util.py
+@@ -107,7 +107,19 @@ class QuadMapping:
+ 
+ 
+ def calc_fps_online(xyz, n_fps, device=torch.device("cpu")):
+-    from torch_cluster import fps
++    # Pure-PyTorch FPS fallback for macOS Apple Silicon (replaces torch_cluster.fps)
++    def fps(pos, batch, ratio, random_start=False):
++        n = pos.shape[0]
++        k = max(1, min(n, int(round(n * ratio))))
++        idx = torch.zeros(k, dtype=torch.long, device=pos.device)
++        dists = torch.full((n,), float("inf"), device=pos.device)
++        farthest = 0
++        for i in range(k):
++            idx[i] = farthest
++            d = ((pos - pos[farthest]) ** 2).sum(dim=-1)
++            dists = torch.minimum(dists, d)
++            farthest = int(torch.argmax(dists).item())
++        return idx
+ 
+     if isinstance(xyz, torch.Tensor):
+         pos = xyz.to(device)
