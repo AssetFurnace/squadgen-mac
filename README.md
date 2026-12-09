@@ -1,6 +1,6 @@
 # SQuadGen on Apple Silicon (macOS MPS + C++17)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE) [![Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/EuY9cQTRUt)
 
 Native **Apple Silicon (macOS MPS + C++17)** runner for [`microsoft/SQuadGen`](https://github.com/microsoft/SQuadGen) and [`xueyuhanlang/QuadTools4SquadGen`](https://github.com/xueyuhanlang/QuadTools4SquadGen) with **zero CUDA dependencies**.
 
@@ -56,6 +56,11 @@ All upstream modifications live as clean, inspectable unified diffs under [`patc
 - **Where stock SQuadGen shines:** CAD parts, hard-surface models, mechanical pieces, and simple sculptural shapes with clean chart decompositions (roughly 50 to 400 base charts).
 - **Where it is not a fit:** Stock `microsoft/SQuadGen` weights were not trained for detailed organic game characters (hands, faces, armor straps, or thin limbs collapse into simplified block cages unless fine-tuned on character topology).
 - **Runtime:** Diffusion sampling runs in `float32` on MPS (~7.5 minutes per mesh on a 32 GB Mac), while `QuadExtraction` runs in ~2 seconds on Apple Silicon CPU.
+
+## More from AssetFurnace
+
+- **[AssetFurnace (image-to-3dlab)](https://github.com/Bingeljell/image-to-3dlab):** our open-source app that turns a picture into a 3D model, locally on your Mac.
+- **Follow along:** more Mac ports are on the way. Join the [Discord](https://discord.gg/EuY9cQTRUt) or follow [@bingeljell on X](https://x.com/bingeljell).
 
 ## Credits & License
 
